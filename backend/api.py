@@ -149,11 +149,22 @@ def _apply_filters(df: pd.DataFrame, diet: str, search: str) -> pd.DataFrame:
     return df
 
 
-def _run(diet: str, search: str, refresh: bool, compute):
+def _run(diet: str,
+    search: str,
+    refresh: bool,
+    compute,
+    prepared=None,):
     """Load data, filter, call compute(filtered_df, full_df), wrap in the envelope."""
 
     started = time.perf_counter()
-    df, source, cleaning, loaded_at, load_ms, cache_hit = _get_dataset(refresh)
+    if prepared is None:
+        df, source, cleaning, loaded_at, load_ms, cache_hit = (
+            _get_dataset(refresh)
+        )
+    else:
+        df, source, cleaning, loaded_at = prepared
+        load_ms = 0.0
+        cache_hit = False
 
     diet = (diet or "all").strip().lower() or "all"
     search = (search or "").strip()
@@ -219,7 +230,10 @@ def get_health():
     }
 
 
-def get_insights(diet: str = "all", search: str = "", refresh=False):
+def get_insights(diet: str = "all",
+    search: str = "",
+    refresh=False,
+    prepared=None,):
     """Chart data for the dashboard: bar, scatter, heatmap and pie."""
 
     def compute(f: pd.DataFrame, _full: pd.DataFrame):
@@ -302,7 +316,13 @@ def get_insights(diet: str = "all", search: str = "", refresh=False):
             "summary": summary,
         }
 
-    return _run(diet, search, _parse_bool(refresh), compute)
+    return _run(
+        diet,
+        search,
+        _parse_bool(refresh),
+        compute,
+        prepared=prepared,
+    )
 
 
 def get_recipes(
@@ -358,6 +378,7 @@ def get_clusters(
     diet: str = "all",
     search: str = "",
     refresh=False,
+    prepared=None,
 ):
     """K-means clusters of recipes by protein, carbs and fat."""
 
@@ -402,7 +423,13 @@ def get_clusters(
             "note": result.get("note"),
         }
 
-    return _run(diet, search, _parse_bool(refresh), compute)
+    return _run(
+        diet,
+        search,
+        _parse_bool(refresh),
+        compute,
+        prepared=prepared,
+    )
 
 
 def _cluster_name(centroid: dict, f: pd.DataFrame) -> str:
