@@ -1,5 +1,6 @@
 
 import pandas as pd
+import pytest
 
 from unittest.mock import patch
 
@@ -42,6 +43,19 @@ def sample_dataset():
     })
 
 
+@pytest.fixture(autouse=True)
+def isolate_cache():
+
+    with patch("api._cache", {
+        "df": None,
+        "source": None,
+        "cleaning": None,
+        "loaded_at": None,
+        "loaded_ts": 0.0,
+    }):
+        yield
+
+
 def test_health():
 
     result = get_health()
@@ -65,9 +79,13 @@ def test_get_insights(mock_load):
 
     assert result["success"] is True
 
-    assert result["metadata"]["source"] == "azure-blob"
+    assert result["metadata"]["dataSource"]["type"] == "azure-blob"
 
-    assert result["insights"]["total_recipes"] == 3
+    assert result["summary"]["recipes"] == 3
+
+    assert result["metadata"]["totalRecords"] == 3
+
+    mock_load.assert_called_once()
 
 
 @patch("api.load_dataset")
@@ -82,15 +100,20 @@ def test_get_recipes(mock_load):
 
     assert result["success"] is True
 
-    assert len(result["recipes"]) == 2
+    assert len(result["items"]) == 2
+
+    assert result["page"] == 1
+
+    assert result["pageSize"] == 2
+
+    assert result["totalItems"] == 3
+
+    assert result["totalPages"] == 2
+
+    mock_load.assert_called_once()
 
 
 def test_invalid_pagination():
 
-    try:
+    with pytest.raises(ValueError):
         get_recipes(page=0)
-
-        assert False, "Expected ValueError"
-
-    except ValueError:
-        pass
