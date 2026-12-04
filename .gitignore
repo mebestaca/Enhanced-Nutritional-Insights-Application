@@ -30,6 +30,7 @@ local.settings.json
 build/
 dist/
 coverage/
+.coverage
 
 # Logs
 npm-debug.log*
@@ -43,3 +44,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .vercel/
+
+# Local Azure Storage emulator
+__azurite_db*
+__blobstorage__/
+__queuestorage__/

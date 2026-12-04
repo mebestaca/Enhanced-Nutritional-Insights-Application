@@ -5,3 +5,8 @@ numpy
 scikit-learn
 azure-functions
 azure-storage-blob
+azure-cosmos
+bcrypt
+PyJWT
+requests
+python-dotenv
