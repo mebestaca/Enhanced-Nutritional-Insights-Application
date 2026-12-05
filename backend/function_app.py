@@ -4,6 +4,18 @@ import logging
 
 import azure.functions as func
 
+from auth import (
+    AuthenticationError,
+    authenticate_request,
+)
+
+from users import (
+    UserAlreadyExistsError,
+    register_user,
+    login_user,
+    get_user_profile,
+)
+
 from cache import CacheNotReadyError
 
 from cached_api import (
@@ -22,7 +34,6 @@ app = func.FunctionApp(
 
 
 def create_response(data, status_code=200):
-    """Convert a Python dictionary into an HTTP response."""
 
     return func.HttpResponse(
         json.dumps(data, allow_nan=False),
@@ -34,19 +45,30 @@ def create_response(data, status_code=200):
     )
 
 
-def execute_request(handler):
-    """Handle common API responses and exceptions."""
+def execute_request(handler, success_status=200):
 
     try:
-        return create_response(handler())
+        return create_response(
+            handler(),
+            success_status,
+        )
 
-    except ValueError as error:
+    except AuthenticationError as error:
         return create_response(
             {
                 "success": False,
                 "error": str(error),
             },
-            400,
+            401,
+        )
+
+    except UserAlreadyExistsError as error:
+        return create_response(
+            {
+                "success": False,
+                "error": str(error),
+            },
+            409,
         )
 
     except CacheNotReadyError as error:
@@ -58,37 +80,147 @@ def execute_request(handler):
             503,
         )
 
+    except ValueError as error:
+        return create_response(
+            {
+                "success": False,
+                "error": str(error),
+            },
+            400,
+        )
+
     except Exception:
         logging.exception("API request failed.")
 
         return create_response(
             {
                 "success": False,
-                "error": "An internal server error occurred.",
+                "error": (
+                    "An internal server error occurred."
+                ),
             },
             500,
         )
+
+
+def execute_protected(req, handler):
+
+    def protected_handler():
+
+        claims = authenticate_request(req)
+
+        return handler(claims)
+
+    return execute_request(protected_handler)
+
+
+def read_json(req):
+
+    try:
+        data = req.get_json()
+
+    except ValueError:
+        raise ValueError(
+            "A valid JSON request body is required."
+        )
+
+    if not isinstance(data, dict):
+        raise ValueError(
+            "Request body must be a JSON object."
+        )
+
+    return data
+
+
+# ==============================================
+# AUTHENTICATION ENDPOINTS
+# ==============================================
+
+
+@app.route(
+    route="auth/register",
+    methods=["POST"],
+)
+def register(req: func.HttpRequest):
+
+    def handler():
+
+        data = read_json(req)
+
+        return register_user(
+            username=data.get("username"),
+            email=data.get("email"),
+            password=data.get("password"),
+        )
+
+    return execute_request(
+        handler,
+        success_status=201,
+    )
+
+
+@app.route(
+    route="auth/login",
+    methods=["POST"],
+)
+def login(req: func.HttpRequest):
+
+    def handler():
+
+        data = read_json(req)
+
+        return login_user(
+            email=data.get("email"),
+            password=data.get("password"),
+        )
+
+    return execute_request(handler)
+
+
+@app.route(
+    route="auth/me",
+    methods=["GET"],
+)
+def me(req: func.HttpRequest):
+
+    return execute_protected(
+        req,
+        lambda claims: get_user_profile(
+            claims["sub"]
+        ),
+    )
+
+
+# ==============================================
+# HEALTH ENDPOINT
+# ==============================================
 
 
 @app.route(
     route="health",
     methods=["GET"],
 )
-def health(req: func.HttpRequest) -> func.HttpResponse:
+def health(req: func.HttpRequest):
 
     return execute_request(get_cached_health)
+
+
+# ==============================================
+# PROTECTED NUTRITIONAL ENDPOINTS
+# ==============================================
 
 
 @app.route(
     route="insights",
     methods=["GET"],
 )
-def insights(req: func.HttpRequest) -> func.HttpResponse:
+def insights(req: func.HttpRequest):
 
-    return execute_request(
-        lambda: get_cached_insights(
+    return execute_protected(
+        req,
+        lambda claims: get_cached_insights(
             diet=req.params.get("diet", "all"),
-        )
+        ),
     )
 
 
@@ -96,17 +228,21 @@ def insights(req: func.HttpRequest) -> func.HttpResponse:
     route="recipes",
     methods=["GET"],
 )
-def recipes(req: func.HttpRequest) -> func.HttpResponse:
+def recipes(req: func.HttpRequest):
 
-    return execute_request(
-        lambda: get_cached_recipes(
+    return execute_protected(
+        req,
+        lambda claims: get_cached_recipes(
             diet=req.params.get("diet", "all"),
             search=req.params.get("search", ""),
             page=req.params.get("page", "1"),
-            page_size=req.params.get("pageSize", "10"),
+            page_size=req.params.get(
+                "pageSize",
+                "10",
+            ),
             sort=req.params.get("sort", "recipe"),
             order=req.params.get("order", "asc"),
-        )
+        ),
     )
 
 
@@ -114,14 +250,20 @@ def recipes(req: func.HttpRequest) -> func.HttpResponse:
     route="clusters",
     methods=["GET"],
 )
-def clusters(req: func.HttpRequest) -> func.HttpResponse:
+def clusters(req: func.HttpRequest):
 
-    return execute_request(
-        lambda: get_cached_clusters(
+    return execute_protected(
+        req,
+        lambda claims: get_cached_clusters(
             k=req.params.get("k", "3"),
             diet=req.params.get("diet", "all"),
-        )
+        ),
     )
+
+
+# ==============================================
+# DATASET PROCESSING
+# ==============================================
 
 
 @app.blob_trigger(
