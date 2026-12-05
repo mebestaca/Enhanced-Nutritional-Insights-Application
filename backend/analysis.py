@@ -239,12 +239,15 @@ def generate_insights(df: pd.DataFrame) -> dict:
         )
     }
 
+
 def generate_clusters(
     df: pd.DataFrame,
-    k: int = 3
+    k: int = 3,
+    return_labels: bool = False,
 ) -> dict:
     """
     Group recipes into nutritional clusters using K-means.
+    Optionally return cluster labels for visualization.
     """
 
     if k < 1 or k > 10:
@@ -253,10 +256,15 @@ def generate_clusters(
         )
 
     if df.empty:
-        return {
+        result = {
             "clusters": [],
             "note": "No recipes are available for clustering."
         }
+
+        if return_labels:
+            result["labels"] = []
+
+        return result
 
     actual_k = min(k, len(df))
 
@@ -270,12 +278,12 @@ def generate_clusters(
     model = KMeans(
         n_clusters=actual_k,
         random_state=42,
-        n_init=10
+        n_init=10,
     )
 
     labels = model.fit_predict(scaled_features)
 
-    # Convert cluster centres back to their original units.
+    # Convert cluster centres back to original units.
     centroids = scaler.inverse_transform(
         model.cluster_centers_
     )
@@ -283,6 +291,7 @@ def generate_clusters(
     results = []
 
     for cluster_id in range(actual_k):
+
         cluster_df = df.loc[labels == cluster_id]
 
         if cluster_df.empty:
@@ -308,14 +317,19 @@ def generate_clusters(
                 ),
                 "fat": round(
                     float(centroids[cluster_id][2]), 2
-                )
+                ),
             },
             "dietMix": diet_mix.to_dict(
                 orient="records"
-            )
+            ),
         })
 
-    return {
+    result = {
         "clusters": results,
-        "note": None
+        "note": None,
     }
+
+    if return_labels:
+        result["labels"] = (labels + 1).tolist()
+
+    return result

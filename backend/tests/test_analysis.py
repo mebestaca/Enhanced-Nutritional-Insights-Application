@@ -162,3 +162,37 @@ def test_generate_insights(sample_data):
     assert "average_macros" in result
 
     assert "highest_protein_diet" in result
+
+
+def test_generate_clusters_with_labels():
+
+    from analysis import generate_clusters
+
+    df = pd.DataFrame({
+        "Diet_type": ["Vegan", "Paleo", "Keto"],
+        "Protein(g)": [20, 40, 60],
+        "Carbs(g)": [50, 30, 10],
+        "Fat(g)": [10, 20, 40],
+    })
+
+    result = generate_clusters(
+        df,
+        k=2,
+        return_labels=True,
+    )
+
+    assert len(result["clusters"]) == 2
+
+    assert len(result["labels"]) == len(df)
+
+    cluster_ids = {
+        cluster["id"]
+        for cluster in result["clusters"]
+    }
+
+    assert set(result["labels"]) == cluster_ids
+
+    assert sum(
+        cluster["size"]
+        for cluster in result["clusters"]
+    ) == len(df)
