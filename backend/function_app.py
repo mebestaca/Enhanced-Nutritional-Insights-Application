@@ -4,7 +4,7 @@ import logging
 import azure.functions as func
 
 from api import get_health, get_insights, get_recipes, get_clusters
-
+from processor import process_dataset
 
 app = func.FunctionApp(
     http_auth_level=func.AuthLevel.ANONYMOUS
@@ -102,3 +102,22 @@ def clusters(req: func.HttpRequest) -> func.HttpResponse:
     except Exception:
         logging.exception("Unable to generate nutritional clusters.")
         return error_response("Unable to generate nutritional clusters.", 500)
+
+@app.blob_trigger(
+    arg_name="dataset",
+    path="datasets/All_Diets.csv",
+    connection="AZURE_STORAGE_CONNECTION_STRING",
+)
+def process_diet_dataset(dataset: func.InputStream):
+
+    logging.info(
+        "Blob trigger activated: %s",
+        dataset.name,
+    )
+
+    result = process_dataset(dataset.read())
+
+    logging.info(
+        "Dataset processing status: %s",
+        result["status"],
+    )
