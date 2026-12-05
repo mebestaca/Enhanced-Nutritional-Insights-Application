@@ -8,6 +8,10 @@
     "AZURE_STORAGE_BLOB": "All_Diets.csv",
     "JWT_SECRET": "replace-with-secure-random-secret",
     "JWT_EXPIRATION_MINUTES": "60",
-    "JWT_ISSUER": "nutritional-insights"
+    "JWT_ISSUER": "nutritional-insights",
+    "GITHUB_CLIENT_ID": "Ov23liweuSCs7nomYYOR",
+    "GITHUB_CLIENT_SECRET": "9f58c1ca232aeb13e7198878d443159b92083245",
+    "GITHUB_CALLBACK_URL": "http://localhost:7071/api/auth/github/callback",
+    "FRONTEND_URL": "http://localhost:3000"
   }
 }
