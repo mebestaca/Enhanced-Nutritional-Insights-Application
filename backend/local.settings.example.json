@@ -5,6 +5,9 @@
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "AZURE_STORAGE_CONNECTION_STRING": "YOUR_CONNECTION_STRING",
     "AZURE_STORAGE_CONTAINER": "datasets",
-    "AZURE_STORAGE_BLOB": "All_Diets.csv"
+    "AZURE_STORAGE_BLOB": "All_Diets.csv",
+    "JWT_SECRET": "replace-with-secure-random-secret",
+    "JWT_EXPIRATION_MINUTES": "60",
+    "JWT_ISSUER": "nutritional-insights"
   }
 }
