@@ -54,7 +54,6 @@ def create_user_id(email):
 
 
 def public_profile(user):
-    """Return profile information without credentials."""
 
     return {
         "id": user["id"],
@@ -62,6 +61,7 @@ def public_profile(user):
         "email": user["email"],
         "provider": user["provider"],
         "createdAt": user["createdAt"],
+        "avatarUrl": user.get("avatarUrl"),
     }
 
 
@@ -184,5 +184,67 @@ def get_user_profile(user_id):
 
     return {
         "success": True,
+        "user": public_profile(user),
+    }
+
+
+def login_github_user(profile):
+    """Create or authenticate a GitHub user."""
+
+    github_id = str(profile["githubId"])
+
+    email = normalize_email(profile["email"])
+
+    username = str(
+        profile.get("username") or "GitHub User"
+    ).strip()[:50]
+
+    user_id = hashlib.sha256(
+        f"github:{github_id}".encode("utf-8")
+    ).hexdigest()
+
+    container = get_users_container()
+
+    user = get_user_by_id(user_id)
+
+    if not user:
+
+        now = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+        user = {
+            "id": user_id,
+            "githubId": github_id,
+            "username": username,
+            "email": email,
+            "avatarUrl": profile.get("avatarUrl"),
+            "provider": "github",
+            "createdAt": now,
+            "updatedAt": now,
+        }
+
+        try:
+            container.create_item(body=user)
+
+        except CosmosResourceExistsError:
+
+            user = get_user_by_id(user_id)
+
+            if not user:
+                raise RuntimeError(
+                    "Unable to retrieve GitHub user."
+                )
+
+    token = create_access_token(user["id"])
+
+    return {
+        "success": True,
+        "message": "GitHub login successful.",
+        "accessToken": token,
+        "tokenType": "Bearer",
+        "expiresIn": (
+            get_token_expiration() * 60
+        ),
         "user": public_profile(user),
     }
