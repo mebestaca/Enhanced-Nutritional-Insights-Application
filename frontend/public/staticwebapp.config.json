@@ -1,7 +1,11 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/_next/*", "/*.{css,js,json,ico,png,svg,txt}"]
+    "exclude": [
+      "/_next/*",
+      "/favicon.ico",
+      "/*.{css,js,png,jpg,jpeg,svg,ico,webp}"
+    ]
   },
   "globalHeaders": {
     "X-Content-Type-Options": "nosniff",

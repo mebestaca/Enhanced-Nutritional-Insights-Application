@@ -19,28 +19,28 @@ import { titleCase } from "@/lib/theme";
 import { useEndpoint } from "@/lib/useEndpoint";
 
 
-// ==============================================
+// ============================================================
 // CHART COMPONENTS
-// ==============================================
+// ============================================================
 
 const MacroBarChart = dynamic(
   () => import("./charts/MacroBarChart"),
-  { ssr: false },
+  { ssr: false }
 );
 
 const ProteinCarbScatter = dynamic(
   () => import("./charts/ProteinCarbScatter"),
-  { ssr: false },
+  { ssr: false }
 );
 
 const CorrelationHeatmap = dynamic(
   () => import("./charts/CorrelationHeatmap"),
-  { ssr: false },
+  { ssr: false }
 );
 
 const DistributionPie = dynamic(
   () => import("./charts/DistributionPie"),
-  { ssr: false },
+  { ssr: false }
 );
 
 const DEFAULT_DIETS = [
@@ -51,20 +51,15 @@ const DEFAULT_DIETS = [
   "vegan",
 ];
 
-
-// ==============================================
-// DASHBOARD PROPERTIES
-// ==============================================
-
 type DashboardProps = {
   user: User;
   onLogout: () => void;
 };
 
 
-// ==============================================
+// ============================================================
 // CHART CARD
-// ==============================================
+// ============================================================
 
 function ChartCard({
   title,
@@ -77,9 +72,7 @@ function ChartCard({
 }) {
   return (
     <div className="rounded-lg bg-white p-4 shadow-lg">
-      <h3 className="font-semibold">
-        {title}
-      </h3>
+      <h3 className="font-semibold">{title}</h3>
 
       <p className="text-sm text-gray-600">
         {text}
@@ -93,9 +86,9 @@ function ChartCard({
 }
 
 
-// ==============================================
-// API EXECUTION AND CACHE METADATA
-// ==============================================
+// ============================================================
+// CACHE AND API METADATA
+// ============================================================
 
 function RunInfo({
   endpoint,
@@ -108,70 +101,100 @@ function RunInfo({
 }) {
   if (!meta) return null;
 
-  const src = meta.dataSource;
-
-  const source =
-    src.type === "cosmos-db"
-      ? `Cosmos DB / ${src.database ?? "NutritionalInsights"}`
-      : src.type === "azure-blob"
-        ? `${src.account}/${src.container}/${src.blob}`
-        : src.path ?? "Unknown";
-
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-3 text-sm">
+    <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm shadow-sm">
 
-      <div className="flex flex-wrap items-center gap-3">
+      <h3 className="mb-3 font-semibold">
+        API Response — /{endpoint}
+      </h3>
 
-        <span className="font-mono font-semibold">
-          /{endpoint}
-        </span>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 
-        <span
-          className={
-            meta.cacheHit
-              ? "font-semibold text-green-700"
-              : "font-semibold text-orange-600"
-          }
-        >
-          {meta.cacheHit
-            ? "Cache hit"
-            : "Cache miss"}
-        </span>
+        <div>
+          <p className="text-gray-600">Execution Time</p>
+          <p className="font-semibold">
+            {meta.executionTimeMs} ms
+          </p>
+        </div>
 
-        <span>
-          Execution: {meta.executionTimeMs} ms
-        </span>
+        <div>
+          <p className="text-gray-600">Compute Time</p>
+          <p className="font-semibold">
+            {meta.computeMs} ms
+          </p>
+        </div>
 
-        <span>
-          Compute: {meta.computeMs} ms
-        </span>
+        <div>
+          <p className="text-gray-600">Cache Status</p>
+          <p
+            className={
+              meta.cacheHit
+                ? "font-semibold text-green-600"
+                : "font-semibold text-orange-600"
+            }
+          >
+            {meta.cacheHit ? "Cache Hit" : "Cache Miss"}
+          </p>
+        </div>
 
-        <span>
-          Round trip: {roundTripMs ?? 0} ms
-        </span>
+        <div>
+          <p className="text-gray-600">Round Trip</p>
+          <p className="font-semibold">
+            {roundTripMs ?? 0} ms
+          </p>
+        </div>
 
-      </div>
+        <div>
+          <p className="text-gray-600">Data Source</p>
+          <p className="font-semibold">
+            {meta.dataSource.type === "cosmos-db"
+              ? "Azure Cosmos DB"
+              : meta.dataSource.type}
+          </p>
+        </div>
 
-      <div className="mt-2 text-gray-600">
-        {meta.filteredRecords.toLocaleString()} of{" "}
-        {meta.totalRecords.toLocaleString()} records
-        {" · "}
-        Source: {source}
+        <div>
+          <p className="text-gray-600">Matching Records</p>
+          <p className="font-semibold">
+            {meta.filteredRecords.toLocaleString()}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-gray-600">Total Records</p>
+          <p className="font-semibold">
+            {meta.totalRecords.toLocaleString()}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-gray-600">API Version</p>
+          <p className="font-semibold">
+            {meta.apiVersion}
+          </p>
+        </div>
+
       </div>
 
       {meta.datasetVersion && (
-        <div className="mt-1 break-all text-xs text-gray-500">
-          Dataset version: {meta.datasetVersion}
+        <div className="mt-4 border-t border-gray-200 pt-3">
+          <p className="text-gray-600">
+            Dataset Version
+          </p>
+
+          <p className="break-all font-mono text-xs">
+            {meta.datasetVersion}
+          </p>
         </div>
       )}
 
-      <div className="mt-1 text-xs text-gray-500">
-        Generated:{" "}
+      <div className="mt-3 text-xs text-gray-600">
+        Processed at:{" "}
         {new Date(meta.generatedAt).toLocaleString()}
       </div>
 
       {meta.cachedAt && (
-        <div className="mt-1 text-xs text-gray-500">
+        <div className="mt-1 text-xs text-gray-600">
           Cached at:{" "}
           {new Date(meta.cachedAt).toLocaleString()}
         </div>
@@ -182,23 +205,18 @@ function RunInfo({
 }
 
 
-// ==============================================
+// ============================================================
 // MAIN DASHBOARD
-// ==============================================
+// ============================================================
 
 export default function Dashboard({
   user,
   onLogout,
 }: DashboardProps) {
 
-  // --------------------------------------------
-  // STATE MANAGEMENT
-  // --------------------------------------------
-
   const [diet, setDiet] = useState("all");
 
-  const [searchInput, setSearchInput] =
-    useState("");
+  const [searchInput, setSearchInput] = useState("");
 
   const [search, setSearch] = useState("");
 
@@ -209,10 +227,6 @@ export default function Dashboard({
   >("recipes");
 
 
-  // --------------------------------------------
-  // API ENDPOINTS
-  // --------------------------------------------
-
   const insights =
     useEndpoint<InsightsResponse>("insights");
 
@@ -222,57 +236,42 @@ export default function Dashboard({
   const clusters =
     useEndpoint<ClustersResponse>("clusters");
 
+
   const { load: loadInsights } = insights;
   const { load: loadRecipes } = recipes;
   const { load: loadClusters } = clusters;
 
 
-  // --------------------------------------------
-  // DEBOUNCED KEYWORD SEARCH
-  // --------------------------------------------
+  // Wait until the user finishes typing.
 
   useEffect(() => {
-
     const timer = setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
     }, 400);
 
     return () => clearTimeout(timer);
-
   }, [searchInput]);
 
 
-  // --------------------------------------------
-  // LOAD PRECOMPUTED VISUALIZATIONS
-  // --------------------------------------------
+  // Retrieve precomputed nutritional insights.
 
   useEffect(() => {
-
     loadInsights({ diet });
-
   }, [diet, loadInsights]);
 
 
-  // --------------------------------------------
-  // LOAD FILTERED AND PAGINATED RECIPES
-  // --------------------------------------------
+  // Retrieve filtered and paginated recipes.
 
   useEffect(() => {
-
     loadRecipes({
       diet,
       search,
       page,
       pageSize: 10,
     });
-
   }, [diet, search, page, loadRecipes]);
 
-
-  // --------------------------------------------
-  // RESPONSE DATA
-  // --------------------------------------------
 
   const I = insights.data;
 
@@ -284,75 +283,57 @@ export default function Dashboard({
 
   const error =
     insights.error ||
-    (
-      view === "recipes"
-        ? recipes.error
-        : clusters.error
-    );
+    (view === "recipes"
+      ? recipes.error
+      : clusters.error);
 
 
-  // --------------------------------------------
-  // CHART LOADING STATE
-  // --------------------------------------------
+  function chartBody(node: React.ReactNode) {
+    if (!I) {
+      return (
+        <div className="flex h-full items-center justify-center rounded bg-gray-100 text-sm text-gray-500">
+          Loading chart...
+        </div>
+      );
+    }
 
-  const chartBody = (
-    node: React.ReactNode,
-  ) =>
+    if (I.summary.recipes === 0) {
+      return (
+        <p className="pt-16 text-center text-sm text-gray-500">
+          No recipes match.
+        </p>
+      );
+    }
 
-    !I ? (
-
-      <div className="h-full animate-pulse rounded bg-gray-100" />
-
-    ) : I.summary.recipes === 0 ? (
-
-      <p className="pt-16 text-center text-sm text-gray-500">
-        No recipes match.
-      </p>
-
-    ) : (
-
-      node
-
-    );
+    return node;
+  }
 
 
-  // --------------------------------------------
-  // PAGINATION BUTTONS
-  // --------------------------------------------
+  // Generate pagination buttons.
 
   const pageButtons: (number | "…")[] = [];
 
   for (let p = 1; p <= totalPages; p++) {
-
     if (
       p === 1 ||
       p === totalPages ||
       Math.abs(p - page) <= 1
     ) {
-
       pageButtons.push(p);
-
     } else if (
       pageButtons[pageButtons.length - 1] !== "…"
     ) {
-
       pageButtons.push("…");
-
     }
   }
 
 
-  // ============================================
-  // DASHBOARD INTERFACE
-  // ============================================
-
   return (
-
     <div className="flex min-h-screen flex-col bg-gray-100 text-gray-900">
 
-      {/* ====================================== */}
-      {/* HEADER AND AUTHENTICATED USER          */}
-      {/* ====================================== */}
+      {/* ====================================================
+          HEADER
+      ==================================================== */}
 
       <header className="bg-blue-600 p-4 text-white">
 
@@ -365,23 +346,20 @@ export default function Dashboard({
           <div className="flex items-center gap-4">
 
             <div className="text-right">
-
               <p className="font-semibold">
                 {user.username}
               </p>
 
               <p className="text-xs text-blue-100">
                 {user.provider === "github"
-                  ? "GitHub account"
-                  : "Email account"}
+                  ? "GitHub Account"
+                  : "Email Account"}
               </p>
-
             </div>
 
             <button
-              type="button"
               onClick={onLogout}
-              className="rounded-lg border border-white px-4 py-2 text-sm font-medium hover:bg-blue-700"
+              className="rounded border border-white px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
               Logout
             </button>
@@ -395,25 +373,19 @@ export default function Dashboard({
 
       <main className="container mx-auto flex-1 p-6">
 
-        {/* ==================================== */}
-        {/* ERROR MESSAGE                       */}
-        {/* ==================================== */}
-
         {error && (
-
           <div
             role="alert"
             className="mb-6 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
           >
             {error}
           </div>
-
         )}
 
 
-        {/* ==================================== */}
-        {/* NUTRITIONAL VISUALIZATIONS           */}
-        {/* ==================================== */}
+        {/* ==================================================
+            EXPLORE NUTRITIONAL INSIGHTS
+        ================================================== */}
 
         <section className="mb-8">
 
@@ -427,49 +399,40 @@ export default function Dashboard({
               title="Bar Chart"
               text="Average macronutrient content by diet type."
             >
-
               {chartBody(
                 I && (
                   <MacroBarChart
                     data={I.averageMacros}
                   />
-                ),
+                )
               )}
-
             </ChartCard>
-
 
             <ChartCard
               title="Scatter Plot"
-              text="Nutrient relationships (protein vs carbs)."
+              text="Nutrient relationships (e.g., protein vs carbs)."
             >
-
               {chartBody(
                 I && (
                   <ProteinCarbScatter
                     data={I.scatter}
                   />
-                ),
+                )
               )}
-
             </ChartCard>
-
 
             <ChartCard
               title="Heatmap"
               text="Nutrient correlations."
             >
-
               {chartBody(
                 I && (
                   <CorrelationHeatmap
                     data={I.correlation}
                   />
-                ),
+                )
               )}
-
             </ChartCard>
-
 
             <ChartCard
               title="Pie Chart"
@@ -479,16 +442,14 @@ export default function Dashboard({
                   : "Recipe distribution by diet type."
               }
             >
-
               {chartBody(
                 I && (
                   <DistributionPie
                     data={I.distribution}
                     selectedDiet={diet}
                   />
-                ),
+                )
               )}
-
             </ChartCard>
 
           </div>
@@ -496,9 +457,9 @@ export default function Dashboard({
         </section>
 
 
-        {/* ==================================== */}
-        {/* FILTERS AND KEYWORD SEARCH           */}
-        {/* ==================================== */}
+        {/* ==================================================
+            FILTERS AND DATA INTERACTION
+        ================================================== */}
 
         <section className="mb-8">
 
@@ -510,8 +471,8 @@ export default function Dashboard({
 
             <input
               type="text"
-              placeholder="Search recipes by keyword"
-              aria-label="Search recipes by keyword"
+              aria-label="Search recipes"
+              placeholder="Search by Keyword"
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value);
@@ -521,7 +482,7 @@ export default function Dashboard({
             />
 
             <select
-              aria-label="Filter by diet type"
+              aria-label="Diet type"
               value={diet}
               onChange={(e) => {
                 setDiet(e.target.value);
@@ -536,28 +497,21 @@ export default function Dashboard({
               </option>
 
               {diets.map((d) => (
-
                 <option key={d} value={d}>
                   {titleCase(d)}
                 </option>
-
               ))}
 
             </select>
 
           </div>
 
-          <p className="mt-2 text-sm text-gray-500">
-            Diet filters apply to visualizations and recipes.
-            Keyword searches apply to recipe results.
-          </p>
-
         </section>
 
 
-        {/* ==================================== */}
-        {/* API DATA INTERACTION                */}
-        {/* ==================================== */}
+        {/* ==================================================
+            API DATA INTERACTION
+        ================================================== */}
 
         <section className="mb-8">
 
@@ -568,25 +522,18 @@ export default function Dashboard({
           <div className="flex flex-wrap gap-4">
 
             <button
-              type="button"
-              className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
               disabled={insights.loading}
               onClick={() => loadInsights({ diet })}
+              className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
             >
-
               {insights.loading
-                ? "Loading…"
+                ? "Loading..."
                 : "Get Nutritional Insights"}
-
             </button>
 
-
             <button
-              type="button"
-              className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
               disabled={recipes.loading}
               onClick={() => {
-
                 setView("recipes");
 
                 loadRecipes({
@@ -595,47 +542,37 @@ export default function Dashboard({
                   page,
                   pageSize: 10,
                 });
-
               }}
+              className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
             >
-
               {recipes.loading
-                ? "Loading…"
+                ? "Loading..."
                 : "Get Recipes"}
-
             </button>
 
-
             <button
-              type="button"
-              className="rounded bg-purple-600 px-4 py-2 text-white hover:bg-purple-700 disabled:opacity-60"
               disabled={clusters.loading}
               onClick={() => {
-
                 setView("clusters");
 
                 loadClusters({
                   diet,
                   k: 3,
                 });
-
               }}
+              className="rounded bg-purple-600 px-4 py-2 text-white hover:bg-purple-700 disabled:opacity-60"
             >
-
               {clusters.loading
-                ? "Loading…"
+                ? "Loading..."
                 : "Get Clusters"}
-
             </button>
 
           </div>
 
 
-          {/* ================================== */}
-          {/* API METADATA                      */}
-          {/* ================================== */}
+          {/* Persistent cache metadata */}
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-4">
 
             <RunInfo
               endpoint="insights"
@@ -644,137 +581,107 @@ export default function Dashboard({
             />
 
             {view === "recipes" ? (
-
               <RunInfo
                 endpoint="recipes"
                 meta={recipes.data?.metadata}
                 roundTripMs={recipes.roundTripMs}
               />
-
             ) : (
-
               <RunInfo
                 endpoint="clusters"
                 meta={clusters.data?.metadata}
                 roundTripMs={clusters.roundTripMs}
               />
-
             )}
 
           </div>
 
 
-          {/* ================================== */}
-          {/* RECIPES AND CLUSTER RESULTS       */}
-          {/* ================================== */}
+          {/* Recipe and clustering results */}
 
           <div className="mt-4 overflow-x-auto rounded-lg bg-white p-4 shadow-lg">
 
-            {view === "recipes" &&
-              recipes.data && (
-
+            {view === "recipes" && recipes.data && (
               <>
 
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
 
-                  <h3 className="text-lg font-semibold">
+                  <h3 className="font-semibold">
                     Recipe Results
                   </h3>
 
                   <p className="text-sm text-gray-600">
-
-                    {recipes.data.totalItems.toLocaleString()}{" "}
-                    matching recipes
-
+                    {recipes.data.totalItems.toLocaleString()} matching recipes
                   </p>
 
                 </div>
 
                 <table className="w-full text-left text-sm">
 
-                  <thead className="text-gray-600">
-
+                  <thead className="bg-gray-100 text-gray-600">
                     <tr>
+                      <th className="p-3">Recipe</th>
+                      <th className="p-3">Diet</th>
+                      <th className="p-3">Cuisine</th>
 
-                      <th className="p-2">
-                        Recipe
-                      </th>
-
-                      <th className="p-2">
-                        Diet
-                      </th>
-
-                      <th className="p-2">
-                        Cuisine
-                      </th>
-
-                      <th className="p-2 text-right">
+                      <th className="p-3 text-right">
                         Protein (g)
                       </th>
 
-                      <th className="p-2 text-right">
+                      <th className="p-3 text-right">
                         Carbs (g)
                       </th>
 
-                      <th className="p-2 text-right">
+                      <th className="p-3 text-right">
                         Fat (g)
                       </th>
-
                     </tr>
-
                   </thead>
 
                   <tbody>
 
                     {recipes.data.items.map((r, i) => (
-
                       <tr
                         key={i}
                         className="border-t border-gray-200 hover:bg-gray-50"
                       >
 
-                        <td className="p-2">
+                        <td className="p-3">
                           {r.recipe}
                         </td>
 
-                        <td className="p-2">
+                        <td className="p-3">
                           {titleCase(r.diet)}
                         </td>
 
-                        <td className="p-2">
+                        <td className="p-3">
                           {titleCase(r.cuisine)}
                         </td>
 
-                        <td className="p-2 text-right">
+                        <td className="p-3 text-right">
                           {r.protein?.toFixed(1)}
                         </td>
 
-                        <td className="p-2 text-right">
+                        <td className="p-3 text-right">
                           {r.carbs?.toFixed(1)}
                         </td>
 
-                        <td className="p-2 text-right">
+                        <td className="p-3 text-right">
                           {r.fat?.toFixed(1)}
                         </td>
 
                       </tr>
-
                     ))}
 
-
                     {!recipes.data.items.length && (
-
                       <tr>
-
                         <td
                           colSpan={6}
                           className="p-4 text-center text-gray-500"
                         >
-                          No recipes match your search.
+                          No recipes match.
                         </td>
-
                       </tr>
-
                     )}
 
                   </tbody>
@@ -782,116 +689,82 @@ export default function Dashboard({
                 </table>
 
               </>
-
             )}
 
 
-            {/* ================================ */}
-            {/* CLUSTER RESULTS                  */}
-            {/* ================================ */}
-
-            {view === "clusters" &&
-              clusters.data && (
-
+            {view === "clusters" && clusters.data && (
               <>
 
-                <h3 className="mb-4 text-lg font-semibold">
-                  Nutritional Clusters
+                <h3 className="mb-4 font-semibold">
+                  Clustering Results
                 </h3>
 
-                <ul className="space-y-3 text-sm">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 
                   {clusters.data.clusters.map((c) => (
-
-                    <li
+                    <div
                       key={c.id}
-                      className="rounded-lg border border-gray-200 p-3"
+                      className="rounded-lg border border-gray-200 bg-gray-50 p-4"
                     >
 
-                      <strong>
-                        {c.name ?? `Cluster ${c.id}`}
-                      </strong>
+                      <h4 className="font-semibold text-purple-700">
+                        {c.name || `Cluster ${c.id}`}
+                      </h4>
 
-                      {" — "}
+                      <p className="mb-3 text-sm text-gray-600">
+                        {c.size} recipes
+                      </p>
 
-                      {c.size} recipes
+                      <div className="space-y-1 text-sm">
 
-                      {" · avg "}
+                        <p>
+                          Protein:{" "}
+                          {c.centroid?.protein?.toFixed(1) ?? "N/A"} g
+                        </p>
 
-                      {Math.round(
-                        c.centroid.protein ?? 0,
-                      )}{" "}
-                      g protein,
+                        <p>
+                          Carbs:{" "}
+                          {c.centroid?.carbs?.toFixed(1) ?? "N/A"} g
+                        </p>
 
-                      {" "}
+                        <p>
+                          Fat:{" "}
+                          {c.centroid?.fat?.toFixed(1) ?? "N/A"} g
+                        </p>
 
-                      {Math.round(
-                        c.centroid.carbs ?? 0,
-                      )}{" "}
-                      g carbs,
+                      </div>
 
-                      {" "}
-
-                      {Math.round(
-                        c.centroid.fat ?? 0,
-                      )}{" "}
-                      g fat
-
-                      {c.dietMix?.length > 0 && (
-
-                        <>
-
-                          {" · mostly "}
-
+                      {!!c.dietMix?.length && (
+                        <p className="mt-3 text-xs text-gray-600">
+                          Common diets:{" "}
                           {c.dietMix
                             .slice(0, 2)
-                            .map((d) =>
-                              titleCase(d.diet),
-                            )
-                            .join(" and ")}
-
-                        </>
-
+                            .map((d) => titleCase(d.diet))
+                            .join(", ")}
+                        </p>
                       )}
 
-                    </li>
-
+                    </div>
                   ))}
 
+                </div>
 
-                  {!clusters.data.clusters.length && (
-
-                    <li className="text-gray-500">
-
-                      {clusters.data.note ??
-                        "No recipes match."}
-
-                    </li>
-
-                  )}
-
-                </ul>
+                {clusters.data.note && (
+                  <p className="mt-4 text-sm text-gray-600">
+                    {clusters.data.note}
+                  </p>
+                )}
 
               </>
-
             )}
 
-
-            {/* ================================ */}
-            {/* LOADING STATE                    */}
-            {/* ================================ */}
-
-            {(
-              (view === "recipes" && !recipes.data) ||
-              (view === "clusters" && !clusters.data)
-            ) && (
-
+            {((view === "recipes" && !recipes.data) ||
+              (view === "clusters" && !clusters.data)) && (
               <p className="text-sm text-gray-500">
                 {error
-                  ? "Unable to load results."
-                  : "Loading…"}
+                  ? "Unable to retrieve results."
+                  : "Loading..."}
               </p>
-
             )}
 
           </div>
@@ -899,172 +772,270 @@ export default function Dashboard({
         </section>
 
 
-        {/* ==================================== */}
-        {/* PAGINATION                          */}
-        {/* ==================================== */}
-
-        {view === "recipes" && (
-
-          <section className="mb-8">
-
-            <h2 className="mb-4 text-2xl font-semibold">
-              Pagination
-            </h2>
-
-            <p className="text-center text-sm text-gray-600">
-
-              {totalPages > 0
-                ? `Page ${page} of ${totalPages}`
-                : "No matching recipes"}
-
-            </p>
-
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-
-              <button
-                type="button"
-                className="rounded bg-gray-300 px-3 py-1 hover:bg-gray-400 disabled:opacity-50"
-                disabled={
-                  page <= 1 ||
-                  recipes.loading
-                }
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </button>
-
-
-              {pageButtons.map((p, i) =>
-
-                p === "…" ? (
-
-                  <span
-                    key={`gap${i}`}
-                    className="px-1 py-1"
-                  >
-                    …
-                  </span>
-
-                ) : (
-
-                  <button
-                    type="button"
-                    key={p}
-                    aria-current={
-                      p === page
-                        ? "page"
-                        : undefined
-                    }
-                    disabled={recipes.loading}
-                    onClick={() => setPage(p)}
-                    className={`rounded px-3 py-1 disabled:opacity-50 ${
-                      p === page
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-300 hover:bg-gray-400"
-                    }`}
-                  >
-                    {p}
-                  </button>
-
-                ),
-
-              )}
-
-
-              <button
-                type="button"
-                className="rounded bg-gray-300 px-3 py-1 hover:bg-gray-400 disabled:opacity-50"
-                disabled={
-                  page >= totalPages ||
-                  recipes.loading
-                }
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-              </button>
-
-            </div>
-
-          </section>
-
-        )}
-
-
-        {/* ==================================== */}
-        {/* SECURITY AND AUTHENTICATION         */}
-        {/* ==================================== */}
+        {/* ==================================================
+            SECURITY AND COMPLIANCE
+        ================================================== */}
 
         <section className="mt-8">
 
           <h2 className="mb-4 text-2xl font-semibold">
-            Security &amp; Authentication
+            Security &amp; Compliance
           </h2>
 
-          <div className="grid gap-4 rounded-lg bg-white p-4 shadow-lg sm:grid-cols-3">
+          <div className="rounded-lg bg-white p-4 shadow-lg">
 
-            <div>
+            <h3 className="mb-2 font-semibold">
+              Security Status
+            </h3>
 
-              <h3 className="font-semibold">
-                Database Encryption
-              </h3>
+            <div className="space-y-1 text-sm text-gray-600">
 
-              <p className="text-sm text-gray-600">
-                Azure Cosmos DB encryption at rest
+              <p>
+                Database Encryption:{" "}
+                <span className="font-semibold text-green-600">
+                  Enabled at Rest
+                </span>
               </p>
 
-            </div>
-
-
-            <div>
-
-              <h3 className="font-semibold">
-                Access Control
-              </h3>
-
-              <p className="text-sm text-gray-600">
-                JWT-protected nutritional API endpoints
+              <p>
+                Password Protection:{" "}
+                <span className="font-semibold text-green-600">
+                  bcrypt Hashing
+                </span>
               </p>
 
-            </div>
+              <p>
+                Access Control:{" "}
+                <span className="font-semibold text-green-600">
+                  JWT Authentication
+                </span>
+              </p>
 
+              <p>
+                Transport Security:{" "}
+                <span className="font-semibold">
+                  HTTPS in Production
+                </span>
+              </p>
 
-            <div>
-
-              <h3 className="font-semibold">
-                Authentication Provider
-              </h3>
-
-              <p className="text-sm font-medium text-green-700">
-
-                {user.provider === "github"
-                  ? "GitHub OAuth"
-                  : "Email and password"}
-
+              <p>
+                GDPR Compliance:{" "}
+                <span className="text-gray-500">
+                  Not independently assessed
+                </span>
               </p>
 
             </div>
 
           </div>
+
+        </section>
+
+
+        {/* ==================================================
+            OAUTH AND 2FA INTEGRATION
+        ================================================== */}
+
+        <section className="mt-8">
+
+          <h2 className="mb-4 text-2xl font-semibold">
+            OAuth &amp; 2FA Integration
+          </h2>
+
+          <div className="rounded-lg bg-white p-4 shadow-lg">
+
+            <h3 className="mb-2 font-semibold">
+              Secure Login
+            </h3>
+
+            <p className="mb-4 text-sm text-gray-600">
+              Signed in as{" "}
+              <strong>{user.username}</strong>
+              {" "}using{" "}
+              {user.provider === "github"
+                ? "GitHub OAuth."
+                : "email and password."}
+            </p>
+
+            <div className="flex flex-wrap gap-4">
+
+              <button
+                disabled
+                title="Google OAuth is not configured"
+                className="cursor-not-allowed rounded bg-blue-600 px-4 py-2 text-white opacity-50"
+              >
+                Login with Google
+              </button>
+
+              <button
+                onClick={onLogout}
+                className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+              >
+                {user.provider === "github"
+                  ? "Switch Account"
+                  : "Switch to GitHub Login"}
+              </button>
+
+            </div>
+
+            <p className="mt-2 text-xs text-gray-500">
+              GitHub authentication is supported.
+              Google authentication is not configured.
+              Switching accounts returns you to the login page.
+            </p>
+
+            <div className="mt-4">
+
+              <label
+                htmlFor="2fa"
+                className="block text-sm text-gray-600"
+              >
+                Enter 2FA Code
+              </label>
+
+              <input
+                id="2fa"
+                type="text"
+                disabled
+                placeholder="2FA is not configured"
+                className="w-full cursor-not-allowed rounded border border-gray-300 bg-gray-100 p-2"
+              />
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        {/* ==================================================
+            CLOUD RESOURCE CLEANUP
+        ================================================== */}
+
+        <section className="mt-8">
+
+          <h2 className="mb-4 text-2xl font-semibold">
+            Cloud Resource Cleanup
+          </h2>
+
+          <div className="rounded-lg bg-white p-4 shadow-lg">
+
+            <p className="mb-3 text-sm text-gray-600">
+              Ensure that cloud resources are efficiently
+              managed and cleaned up when no longer required.
+            </p>
+
+            <a
+              href="https://portal.azure.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+            >
+              Manage Cloud Resources
+            </a>
+
+            <p className="mt-2 text-xs text-gray-500">
+              Resource cleanup requires authorized
+              administrator access through Azure Portal.
+            </p>
+
+          </div>
+
+        </section>
+
+
+        {/* ==================================================
+            PAGINATION
+        ================================================== */}
+
+        <section className="mt-8">
+
+          <h2 className="mb-4 text-2xl font-semibold">
+            Pagination
+          </h2>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+
+            <button
+              disabled={
+                page <= 1 ||
+                view !== "recipes" ||
+                recipes.loading
+              }
+              onClick={() => setPage(page - 1)}
+              className="rounded bg-gray-300 px-3 py-1 hover:bg-gray-400 disabled:opacity-50"
+            >
+              Previous
+            </button>
+
+            {pageButtons.map((p, i) =>
+              p === "…" ? (
+                <span
+                  key={`gap-${i}`}
+                  className="px-1 py-1"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  aria-current={
+                    p === page ? "page" : undefined
+                  }
+                  disabled={
+                    view !== "recipes" ||
+                    recipes.loading
+                  }
+                  onClick={() => setPage(p)}
+                  className={`rounded px-3 py-1 disabled:opacity-50 ${
+                    p === page
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-300 hover:bg-gray-400"
+                  }`}
+                >
+                  {p}
+                </button>
+              )
+            )}
+
+            <button
+              disabled={
+                page >= totalPages ||
+                view !== "recipes" ||
+                recipes.loading
+              }
+              onClick={() => setPage(page + 1)}
+              className="rounded bg-gray-300 px-3 py-1 hover:bg-gray-400 disabled:opacity-50"
+            >
+              Next
+            </button>
+
+          </div>
+
+          {view === "recipes" && (
+            <p className="mt-3 text-center text-sm text-gray-600">
+              Page {totalPages === 0 ? 0 : page} of {totalPages}
+            </p>
+          )}
 
         </section>
 
       </main>
 
 
-      {/* ====================================== */}
-      {/* FOOTER                                */}
-      {/* ====================================== */}
+      {/* ====================================================
+          FOOTER
+      ==================================================== */}
 
       <footer className="mt-10 bg-blue-600 p-4 text-center text-white">
 
         <p>
-          &copy; {new Date().getFullYear()}{" "}
-          Nutritional Insights. All Rights Reserved.
+          &copy; {new Date().getFullYear()} Nutritional
+          Insights. All Rights Reserved.
         </p>
 
       </footer>
 
     </div>
-
   );
 }
